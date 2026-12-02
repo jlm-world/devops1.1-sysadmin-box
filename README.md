@@ -2,76 +2,76 @@
 
 Automated Linux Server on AWS with Nginx, Log Cleanup, and S3 Backups.
 
-This is my first hands-on DevOps project. The goal was to set up a real server, host a website on it, and automate the maintenance work that is usually forgotten — log cleanup and backups.
-
-
-<img src="screenshots/website.png" width="320" alt="Website running live on Nginx" />
-
-Website running live on Nginx.
-
-<img src="screenshots/s3.png" width="320" alt="S3 backup with .gz file" />
-
-S3 backup folder with .gz log file.
-
 ## Overview
 
-- **Server:** AWS EC2, Amazon Linux 2023
-- **Web Server:** Nginx, hosting a status page
-- **Log Cleanup:** Bash script (`scripts/log-cleanup.sh`)
-- **Cloud Backup:** Python script (`scripts/s3-backup.py`) using boto3
-- **Automation:** Cron, runs daily at 2 AM
-- **Security:** IAM Role for EC2 to S3 access, no credentials stored in code
+- Server: AWS EC2, Amazon Linux 2023
+- Web server: Nginx
+- Log maintenance: Bash and gzip
+- Cloud backup: Python and boto3
+- Storage: Amazon S3
+- Automation: Root crontab
+- Security: EC2 IAM role, no hardcoded AWS credentials
+- Encryption: S3 server-side encryption (AES256)
+
+## Screenshots
+
+![Website running on Nginx](screenshots/website.png)
+
+![S3 backup storage](screenshots/s3.png)
 
 ## How It Works
 
-1. A user visits the website, Nginx serves the page and generates logs.
-2. Every night at 2 AM, `log-cleanup.sh` finds Nginx logs older than 7 days, compresses them to `.gz`, and moves them to `/var/log/nginx/old_logs`. Archives older than 30 days are deleted.
-3. `s3-backup.py` then uploads only the `.gz` files from that folder to the S3 bucket, under `backups/`.
-4. The server stays clean, and the logs remain safely stored in S3.
+1. Nginx serves the website and generates access and error logs.
+2. Logrotate rotates Nginx logs.
+3. The Bash script archives rotated compressed logs older than one day.
+4. It compresses plain log files older than seven days.
+5. Local compressed archives older than 30 days are deleted.
+6. The Python script uploads compressed logs to the S3 backups/ prefix.
+
+## Automation Schedule
+
+Root cron runs using UTC server time:
+
+- 02:00 UTC — Log cleanup
+- 02:10 UTC — S3 backup upload
+
+India time: 07:30 and 07:40 IST.
+
+Check schedules with: sudo crontab -l
+
+Execution log: /var/log/sysadmin-backup.log
 
 ## Project Structure
 
-```
+```text
 sysadmin-box/
+├── README.md
 ├── screenshots/
 │   ├── website.png
 │   └── s3.png
-├── scripts/
-│   ├── log-cleanup.sh
-│   └── s3-backup.py
-└── README.md
+└── scripts/
+    ├── log-cleanup.sh
+    └── s3-backup.py
 ```
 
-## Cron Setup
+## IAM and Security
 
-```bash
-0 2 * * * /home/ec2-user/sysadmin-box/scripts/log-cleanup.sh
-```
-
-Check with: `crontab -l`
-
-## IAM Setup
-
-```
-IAM Role: sysadmin-box-ec2-s3-role
-Attached to: EC2 instance
-Permission: Allow EC2 to upload to S3 only
-Note: No AWS keys stored in code
-```
+- IAM role: sysadmin-box-ec2-s3-role
+- EC2 obtains credentials through its attached IAM role.
+- No AWS access keys are stored in the scripts.
+- S3 uses AES256 server-side encryption.
 
 ## What I Learned
 
-- Managing a remote Linux server through SSH and EC2 Instance Connect
-- Installing and configuring Nginx
-- Writing Bash scripts for system maintenance
-- Scheduling jobs with Cron
-- Automating AWS tasks with Python and boto3
-- Securing EC2 to S3 access using IAM Roles
-- Using Git and GitHub for version control
+- Linux server administration and SSH
+- Nginx configuration
+- Linux permissions and ownership
+- Bash scripting and log rotation
+- Cron scheduling
+- Python, boto3, and S3 uploads
+- AWS IAM roles
+- Git and GitHub version control
 
-## Notes
+## Project Status
 
-Most of the learning in this project came from debugging — file permissions, script paths, and IAM permissions. Fixing those issues made the concepts much clearer than just following a tutorial.
-
----
-Status: Completed
+Completed: manual cleanup and S3 upload tests passed. Automatic cron execution is awaiting its next scheduled run.

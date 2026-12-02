@@ -1,42 +1,51 @@
-import boto3
 import os
+import sys
+import boto3
 
 SOURCE_DIR = "/var/log/nginx/old_logs"
 BUCKET_NAME = "sysadmin-box-541099637062-541099637062-ap-south-1-an"
 REGION = "ap-south-1"
 
 def upload_logs():
-    if not os.path.exists(SOURCE_DIR):
-        print(f"Folder not found: {SOURCE_DIR}")
-        return
+    if not os.path.isdir(SOURCE_DIR):
+        raise FileNotFoundError(f"Directory not found: {SOURCE_DIR}")
 
     s3 = boto3.client("s3", region_name=REGION)
+    files = [
+        name for name in os.listdir(SOURCE_DIR)
+        if name.endswith(".gz")
+        and os.path.isfile(os.path.join(SOURCE_DIR, name))
+    ]
 
-    files = os.listdir(SOURCE_DIR)
     if not files:
-        print("No files to upload.")
+        print("No compressed logs available for upload.")
         return
 
+    failures = 0
+
     for filename in files:
-        file_path = os.path.join(SOURCE_DIR, filename)
-
-        # Only upload files, only .gz files
-        if not os.path.isfile(file_path):
-            continue
-        if not filename.endswith(".gz"):
-            continue
-
-        print(f"Uploading {filename}...")
+        path = os.path.join(SOURCE_DIR, filename)
+        key = f"backups/{filename}"
 
         try:
+            print(f"Uploading {filename}...")
             s3.upload_file(
-                file_path,
+                path,
                 BUCKET_NAME,
-                f"backups/{filename}"
+                key,
+                ExtraArgs={"ServerSideEncryption": "AES256"}
             )
-            print(f"Uploaded {filename} successfully.")
-        except Exception as e:
-            print(f"Failed to upload {filename}: {e}")
+            print(f"Uploaded successfully: {key}")
+        except Exception as error:
+            failures += 1
+            print(f"FAILED: {filename}: {error}")
+
+    if failures:
+        raise RuntimeError(f"{failures} upload(s) failed.")
 
 if __name__ == "__main__":
-    upload_logs()
+    try:
+        upload_logs()
+    except Exception as error:
+        print(f"Backup failed: {error}")
+        sys.exit(1)
