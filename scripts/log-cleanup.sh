@@ -19,7 +19,5 @@ find "$LOG_DIR" -maxdepth 1 -type f -name "*.log" -mtime +7 \
         mv -- "$file.gz" "$BACKUP_DIR/"
     done
 
-# Delete local archived logs older than 30 days
-find "$BACKUP_DIR" -maxdepth 1 -type f -name "*.gz" -mtime +30 -delete
 
 echo "Log cleanup completed: $(date)"
