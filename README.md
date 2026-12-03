@@ -57,9 +57,8 @@ flowchart TD
 2. Logrotate rotates the Nginx logs.
 3. A Bash script archives rotated compressed logs older than one day.
 4. Plain log files older than seven days are compressed using gzip.
-5. Local compressed archives older than 30 days are deleted.
-6. A Python script uploads compressed logs to the `backups/` prefix in S3.
-7. Cron runs both scripts automatically every day.
+5. A Python script uploads compressed logs to the `backups/` prefix in S3.
+6. Cron runs both scripts automatically every day.
 
 ## Screenshots
 
